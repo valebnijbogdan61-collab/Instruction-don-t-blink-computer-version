@@ -23,8 +23,11 @@ jobs:
       - name: Install glad2 generator
         run: python -m pip install glad2
       - name: Configure
+        shell: pwsh
         working-directory: ${{ env.PROJ }}
-        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(which python)"
+        run: |
+          $py = (Get-Command python).Source
+          cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release "-DPython3_EXECUTABLE=$py"
       - name: Build (with retries)
         shell: pwsh
         working-directory: ${{ env.PROJ }}
