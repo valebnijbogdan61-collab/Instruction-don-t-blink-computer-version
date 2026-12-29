@@ -17,11 +17,14 @@ jobs:
           Expand-Archive -Path $z.FullName -DestinationPath proj
           $c = Get-ChildItem proj -Recurse -Filter CMakeLists.txt | Select-Object -First 1
           "PROJ=$($c.DirectoryName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Install glad2 generator
         run: python -m pip install glad2
       - name: Configure
         working-directory: ${{ env.PROJ }}
-        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(which python)"
       - name: Build (with retries)
         shell: pwsh
         working-directory: ${{ env.PROJ }}
