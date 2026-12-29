@@ -10,12 +10,21 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unpack project zip
+        shell: pwsh
+        run: |
+          $z = Get-ChildItem -Filter *.zip | Sort-Object Name | Select-Object -Last 1
+          Expand-Archive -Path $z.FullName -DestinationPath proj
+          $c = Get-ChildItem proj -Recurse -Filter CMakeLists.txt | Select-Object -First 1
+          "PROJ=$($c.DirectoryName)" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Install glad2 generator
         run: python -m pip install glad2
       - name: Configure
+        working-directory: ${{ env.PROJ }}
         run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
       - name: Build (with retries)
         shell: pwsh
+        working-directory: ${{ env.PROJ }}
         run: |
           for ($i = 1; $i -le 3; $i++) {
             cmake --build build --config Release --parallel
@@ -25,11 +34,12 @@ jobs:
           }
       - name: Package
         shell: pwsh
+        working-directory: ${{ env.PROJ }}
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item build/Release/IDB.exe dist/
           Copy-Item -Recurse assets dist/assets
-          Compress-Archive -Path dist/* -DestinationPath IDB-windows.zip
+          Compress-Archive -Path dist/* -DestinationPath "$env:GITHUB_WORKSPACE/IDB-windows.zip"
       - name: Publish release
         shell: pwsh
         env:
